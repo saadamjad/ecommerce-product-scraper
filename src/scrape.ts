@@ -9,6 +9,8 @@ export interface Catalog {
   /** null when the store does not say how many products it has. */
   total: number | null;
   products: AsyncGenerator<Product>;
+  /** True when the link was some other page, so the whole store is used instead. */
+  widened?: boolean;
 }
 
 export interface Store extends Catalog {
@@ -33,7 +35,7 @@ export function parseStoreUrl(input: string): URL | null {
   return /^https?:$/.test(url.protocol) && plausible && !url.username ? url : null;
 }
 
-/** Opens a whole store, a Shopify collection, or a single product page. */
+/** Opens a Shopify collection, a single product page, or (from any other page) the whole store. */
 export async function openStore(url: URL, options: ScrapeOptions): Promise<Store> {
   const client = await StoreClient.connect(url, options);
   const name = url.host.replace(/^www\./, "");
@@ -55,16 +57,27 @@ export function notFound(client: StoreClient): StoreError {
 async function openCatalog(client: StoreClient, url: URL, options: ScrapeOptions): Promise<Catalog> {
   const isCollection = /\/collections\/[^/]+\/?$/.test(url.pathname);
   if (url.pathname !== "/" && !isCollection) {
-    const page = await client.get(client.origin + url.pathname + url.search);
-    const product = parseProductPage(page.body, page.url);
-    if (!product) throw notFound(client);
-    return { total: 1, products: (async function* () { yield product; })() };
+    const product = await readProduct(client, client.origin + url.pathname + url.search);
+    if (product) return { total: 1, products: (async function* () { yield product; })() };
+    // A shop, category or other page: use the store it belongs to.
+    return { ...(await openCatalog(client, new URL("/", url), options)), widened: true };
   }
   const feed =
     (await openShopify(client, url.pathname)) ?? (isCollection ? null : await openWooCommerce(client));
   if (feed) return feed;
   if (isCollection) throw notFound(client);
   return { total: null, products: crawl(client, options) };
+}
+
+/** Returns null when the page is missing or is not a product. */
+async function readProduct(client: StoreClient, pageUrl: string): Promise<Product | null> {
+  try {
+    const page = await client.get(pageUrl);
+    return parseProductPage(page.body, page.url);
+  } catch (error) {
+    if (isAnswer(error)) return null;
+    throw error;
+  }
 }
 
 async function* crawl(client: StoreClient, options: ScrapeOptions): AsyncGenerator<Product> {

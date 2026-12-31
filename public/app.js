@@ -119,10 +119,12 @@ $("link-form").addEventListener("submit", async (event) => {
 // Step 2: check products
 
 function showReview() {
-  const { name, total, samples, secondsPerProduct } = preview;
+  const { name, total, widened, samples, secondsPerProduct } = preview;
   $("review-title").textContent = total === null ? "Products found" : `${plural(total, "product")} found`;
   $("review-store").textContent =
-    total === null ? `At ${name}. This store doesn't say how many it has in total.` : `At ${name}.`;
+    `At ${name}.` +
+    (widened ? " This covers the whole store, not only the page you pasted." : "") +
+    (total === null ? " This store doesn't say how many it has in total." : "");
   $("samples").replaceChildren(...samples.map((product) => {
     const item = document.createElement("li");
     const photo = document.createElement(product.image ? "img" : "span");

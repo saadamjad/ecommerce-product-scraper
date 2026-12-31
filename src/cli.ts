@@ -6,7 +6,8 @@ import { parseStoreUrl } from "./scrape.ts";
 const HELP = `Usage: npm run scrape -- <store link> [options]
 
 Saves a ZIP with the products' photos, an Excel file and a WooCommerce import file.
-The link can be a store's home page, a Shopify collection, or a product page.
+The link can be a product page, a Shopify collection, or any other page of a
+store, which exports the whole store.
 
   -o, --output <folder>  Where to save the ZIP (default: output)
   -l, --limit <n>        Maximum products (default: all)

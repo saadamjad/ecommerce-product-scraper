@@ -153,3 +153,20 @@ test("crawls sitemaps and obeys robots.txt", async (t) => {
   assert.equal((await result).products, 1);
   assert.ok(!hits.includes("/product/secret"));
 });
+
+test("links to other pages of a store use the whole store", async (t) => {
+  const product = `<script type="application/ld+json">${JSON.stringify({ "@type": "Product", name: "Mug" })}</script>`;
+  const { url } = await fakeStore(t, (o) => ({
+    [WOO + 1]: feed([woo(o, 1), woo(o, 2)]), "/shop/": "<h1>Shop</h1>", "/product/mug": product,
+  }));
+  const open = async (path: string) => {
+    const store = await openStore(new URL(path, url), { delayMs: 0, imageDelayMs: 0, maxPages: 9, warn: () => {} });
+    return [store.widened ?? false, (await Array.fromAsync(store.products)).length];
+  };
+  assert.deepEqual(await open("/shop/"), [true, 2]);
+  assert.deepEqual(await open("/missing?page=2"), [true, 2]);
+  assert.deepEqual(await open("/product/mug"), [false, 1]);
+  assert.deepEqual(await open("/"), [false, 2]);
+  await assert.rejects((await run(t, () => ({ "/shop/": "<h1>Shop</h1>" }), {}, "/shop/")).result, code("no-products"));
+  await assert.rejects((await run(t, () => ({ "/shop/": 403 }), {}, "/shop/")).result, code("blocked"));
+});

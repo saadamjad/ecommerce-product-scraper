@@ -13,7 +13,7 @@ npm start
 
 Your browser opens http://127.0.0.1:3000. The app is only reachable from your own computer. To use another port, run `PORT=3001 npm start`.
 
-1. Paste the store's link.
+1. Paste the store's link. A product page or Shopify collection exports only that; any other page exports the whole store.
 2. Check that the right products were found.
 3. Export 5 products as a trial, or all of them.
 4. Download the ZIP. A copy also stays in the `output` folder.

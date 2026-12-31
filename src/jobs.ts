@@ -14,6 +14,8 @@ export interface Preview {
   url: string;
   name: string;
   total: number | null;
+  /** The link was not a home page, so this covers the whole store. */
+  widened: boolean;
   samples: { title: string; price: number | null; currency: string | null; image: string | null }[];
   secondsPerProduct: number;
 }
@@ -61,6 +63,7 @@ export async function previewStore(url: URL, settings: Settings, signal: AbortSi
     url: url.href,
     name: store.name,
     total: store.total,
+    widened: store.widened ?? false,
     samples: products.slice(0, SHOWN_SAMPLES).map((p) => ({
       title: p.title,
       price: p.price,
